@@ -1,0 +1,40 @@
+name: Verify US doctoral internships
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B pipeline/test_scan.py
+  discover:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    env:
+      RADAR_PUBLIC: ${{ vars.RADAR_PUBLIC }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B pipeline/test_scan.py
+      - run: python3 -B pipeline/scan.py 2027
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: internship-review
+          path: |
+            candidates.json
+            catalog.json
+            sources.json
+          retention-days: 7

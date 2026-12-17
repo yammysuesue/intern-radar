@@ -1,0 +1,6 @@
+{
+  "title": "\\b(?:biostatistics?|biostatistician|statistics|statistician|statistical science[s]?|statistical method(?:s|ology)|clinical statistics|statistical research|clinical trial methodology)\\b",
+  "adjacent": "pharmaco[ -]?metric|clinical pharmacology|\\bpk\\s*[/ -]?\\s*pd\\b|pharmacokinetic|pharmacodynamic|bioinformatics|statistical programm|computational biology|exposure.response|dose optimi[sz]ation|clinical programm|medical writ|\\bSDTM\\b|\\bTLFs?\\b",
+  "work": "\\b(?:design|develop|evaluate|apply|analy[sz]e|implement|assess|compare|conduct|estimate|simulate|perform|test|fit|validate|investigate|analy[sz]ing|designing|developing|evaluating)\\b",
+  "subject": "clinical trial|clinical stud|biomedical stud|statistical method|statistical model|statistical inference|causal inference|biostatistical analys|survival analys|longitudinal analys|statistical analys|study design|treatment effect|trial design|sample size|statistical simulation|biostatistical method|clinical data analys"
+}
