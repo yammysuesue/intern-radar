@@ -4,6 +4,25 @@
 
 Discover US internships open to PhD students in data science, biostatistics and AI/ML. Compare published pay and degree requirements, follow the original application links, and track progress from saved roles to interviews and offers.
 
+![Guest dashboard with internship listings, compensation and filters](docs/Home.jpg)
+
+[Job details and application tracking](docs/Detail.jpg) · [Screening logic](pipeline/scan.py) · [Test cases](pipeline/test_scan.py)
+
+## How a listing reaches the dashboard
+
+```mermaid
+flowchart TD
+  A[Employer boards and listing indexes] --> B[Python discovery and deduplication]
+  B --> C[Check role, location, season and degree]
+  C --> D[Verify employer listing]
+  D --> E[Public catalog]
+  E --> F[React and TypeScript dashboard]
+  F --> G[Guest records in browser]
+  F --> H[Signed-in records via Worker and D1]
+```
+
+A job that accepts a biostatistics degree can still be a poor match for a biostatistics search. The screening code checks titles and duties separately from degree eligibility. Pay ranges retain their published units, and the interface flags ambiguous pay periods.
+
 ## Using the dashboard
 
 1. Choose a season and open a category to see all matching internships.
