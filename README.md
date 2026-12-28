@@ -8,6 +8,28 @@ Discover US internships open to PhD students in data science, biostatistics and 
 
 [Job details and application tracking](docs/Detail.jpg) · [Screening logic](pipeline/scan.py) · [Test cases](pipeline/test_scan.py)
 
+## Ask InternRadar
+
+Open **Ask InternRadar** on the [dashboard](https://intern-radar-yz.blueblanket16.chatgpt.site) to try three workflows without signing in.
+
+1. **Ask the catalog** — try “Data science roles with pay”. Check the interpreted filters and follow a result to its employer. The assistant supports one field at a time plus remote, pay and degree filters.
+2. **Screen duties** — compare a clinical trial simulation project with a PK/PD modeling role. The assistant proposes a label. A separate [publication policy](app/role.ts) keeps eligibility and role evidence distinct.
+3. **Evaluation** — inspect all 30 recorded predictions, including mistakes. Compare a small language model with deterministic rules and inspect per-class precision, recall and F1.
+
+[Prompt and retrieval code](app/radar.mjs) · [Interface](app/RadarLab.tsx) · [Reproduce the evaluation](evaluation/README.md) · [Case-level results](evaluation/model.json)
+
+### What the model adds
+
+A constrained prompt returns a single label. The app validates that label, applies explicit filters and retrieves rows from the public feed. Job links, counts and pay come directly from those rows. The model has no write access or access to application history. On devices with an available browser LanguageModel, the interface uses on-device inference. Other devices show **Rules only** and can still inspect the offline model run.
+
+| Development set | Rules | Qwen2.5 0.5B + rules |
+| --- | ---: | ---: |
+| Duty labels correct | 15/18 | 15/18 |
+| Macro F1 | 0.831 | 0.831 |
+| Exact query answers | 11/12 | 12/12 |
+
+The model recognized a language-model search that the baseline missed. It added no net classification accuracy. Its raw role predictions were correct on only 7 of 18 examples, so explicit exclusions and review remain essential. These are synthetic development cases used during iteration. Performance on real postings and other models is unknown.
+
 ## How a listing reaches the dashboard
 
 ```mermaid

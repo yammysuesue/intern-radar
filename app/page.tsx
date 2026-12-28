@@ -1,4 +1,5 @@
 "use client";
+import RadarLab from "./RadarLab";
 import { useState, useEffect, useRef } from "react";
 import {
   ArrowRight,
@@ -699,6 +700,14 @@ export default function Home() {
               );
             })}
           </div>
+        )}
+        {home && (
+          <RadarLab
+            key={season + feed.checked + today}
+            season={season}
+            today={today}
+            jobs={feed.jobs.filter((j) => valid(j) && acceptsRole(j))}
+          />
         )}
         <div className="toolbar">
           <label className="search">
