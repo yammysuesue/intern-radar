@@ -7,7 +7,7 @@ RULES=json.loads((pathlib.Path(__file__).resolve().parents[1]/'app/biostat.json'
 def has(rule,s):
     return bool(re.search(RULES[rule],s,re.I))
 def core(title,duties):
-    return has('title',title) and not has('adjacent',title+' '+duties) and has('work',duties) and has('subject',duties)
+    return has('title',title) and not has('excluded',duties) and not has('adjacent',title+' '+duties) and has('work',duties) and has('subject',duties)
 from urllib.parse import urlsplit, parse_qs
 from zoneinfo import ZoneInfo
 from urllib.error import HTTPError
@@ -35,7 +35,7 @@ def duties(desc):
 def match(title,desc,location,year='2027'):
     cat=classify(title)
     if cat is None or not usa(location) or not season(title+' '+desc,year):return
-    if cat==1 and not core(title,duties(desc)):return
+    if cat==1 and (has('excluded',desc) or not core(title,duties(desc))):return
     if contains(r'undergraduates? only|master.s only|ph\.?d.{0,15}not eligible|ph\.?d required before|postdoctoral',desc):return
     if contains(r'(?:currently |must be )?enrolled in (?:a |an )?bachelor.{0,26}or master',desc) and not contains(r'(?:(?:enrolled|pursuing).{0,65}ph\.?d)',desc):return
     if not contains(r'Ph\.?D|doctoral student',title+' '+desc):return
@@ -133,7 +133,10 @@ def verify(j):
     j={**j,**pay}
     c=match(t,s,l or j['loc'],YEAR)
     if old:
-        if j.get('review'):return j
+        if j.get('review'):
+            if j.get('reviewSource')=='availability' and c==j['cat'] and not has('excluded',s):
+                for field in ('review','reviewSource','reason','unverifiedSince'):j.pop(field,None)
+            return j
         if c!=j['cat']:return dict(j,review=True,reason='Recheck responsibilities or term')
         return j
     if c is None:return dict(j,review=True,reason='Eligibility, duties or dates need review')
@@ -184,7 +187,10 @@ def merge(base,results):
                 if old.get('review'):continue
                 since=old.setdefault('unverifiedSince',TODAY)
                 age=(datetime.date.fromisoformat(TODAY)-datetime.date.fromisoformat(since)).days
-                if age>=3:old['review']=True
+                if age>=3:
+                    old['review']=True
+                    old['reason']=j.get('reason') or 'Verify posting availability'
+                    old['reviewSource']='availability'
                 outcome[k]=old
         elif j.get('closed') and k not in outcome:continue
         else:

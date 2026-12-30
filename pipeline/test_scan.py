@@ -48,3 +48,18 @@ assert salary('Annual base salary is $100,000')['pay']=='$100,000/yr'
 assert not salary('Our company raised $50 million. Relocation stipend $800/month')
 assert not salary('Monthly salary $150,000')
 assert 'payNote' in salary('Seattle $56/hr and San Jose $61/hr')
+
+# Subject fit is independent of the availability or work authorization review.
+assert core('Biostatistics Summer Internship', 'Analyze biomedical data with a faculty mentor and review an oncology trial protocol.')
+assert core('Biostatistics Intern', 'Perform statistical analysis with SAS and validate clinical data.')
+assert core('Biostatistics Summer Intern', 'Develop and test statistical methods for survival analysis and clinical trials.')
+assert core('Grad Intern, Biostatistics', 'Work with a statistician on the design and analysis of clinical trials.')
+assert not core('Statistical Programming Intern', 'Automate SDTM and analyze biomedical data.')
+assert not core('Biostatistics Intern', 'Analyze biomedical data. US persons only.')
+from unittest.mock import patch
+from scan import verify
+bio = dict(old, cat=1, title='Biostatistics Summer Intern', duties='Analyze biomedical data.', loc='Boston, MA')
+details = ('Biostatistics Summer Intern 2027', 'Responsibilities: Analyze biomedical data. Qualifications: PhD. ' + 'Clinical research. '*15, 'Boston, MA', True, '', '')
+with patch('scan.detail', return_value=details):
+    assert verify(dict(bio, review=True, reason='Confirm CPT eligibility'))['review']
+    assert 'review' not in verify(dict(bio, review=True, reviewSource='availability', reason='HTTPError'))

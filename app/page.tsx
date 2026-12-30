@@ -31,13 +31,15 @@ import {
 } from "lucide-react";
 import seed from "./jobs.json";
 import { personal, originURL } from "./config";
-import { acceptsRole } from "./role";
+import { acceptsRole, showListing, reviewLabel } from "./role";
 type Job = Omit<
   (typeof seed.jobs)[number],
   "review" | "duties" | "pay" | "payNote"
 > & {
   closed?: boolean;
   review?: boolean;
+  reason?: string;
+  unverifiedSince?: string;
   duties?: string;
   pay?: string;
   payNote?: string;
@@ -304,12 +306,13 @@ export default function Home() {
       (j) => valid(j) && j.season === season,
     ),
     closed = (j: Job) => !!(j.closed || (j.deadline && j.deadline < today)),
-    open = all.filter(
-      (j) => !closed(j) && !entry(j).hidden && !j.review && acceptsRole(j),
+    listed = all.filter(
+      (j) => !closed(j) && !entry(j).hidden && showListing(j),
     );
   const tracking = all.filter((j) => phase(j) !== statuses[0]),
     saved = all.filter((j) => entry(j).saved),
-    companies = Array.from(new Set(open.map((j) => j.company))).sort();
+    open = listed.filter(j => !j.review),
+    companies = Array.from(new Set(listed.map((j) => j.company))).sort();
   const base =
     page === "My applications"
       ? tracking
@@ -318,8 +321,8 @@ export default function Home() {
         : page === "Archive"
           ? all.filter((j) => closed(j) || entry(j).hidden)
           : page === "Needs review"
-            ? all.filter((j) => j.review || !acceptsRole(j))
-            : open;
+            ? all.filter((j) => !closed(j) && !entry(j).hidden && (j.review || !acceptsRole(j)))
+            : listed;
   const list = base
     .filter(
       (j) =>
@@ -340,6 +343,7 @@ export default function Home() {
           ? (a.deadline || "z").localeCompare(b.deadline || "z")
           : (b.date || b.found).localeCompare(a.date || a.found),
     );
+  const pendingCount = list.filter(j => j.review).length;
   const home = page === "Home",
     apps = page === "My applications",
     e = job ? entry(job) : {};
@@ -389,6 +393,8 @@ export default function Home() {
       payNote: j.payNote,
       duties: j.duties,
       review: !!j.review || !acceptsRole(j),
+      reason: j.reason,
+      unverifiedSince: j.unverifiedSince,
       closed,
     };
     const fresh = (await sharedCatalog().then((r) => r.json())) as typeof feed;
@@ -459,6 +465,8 @@ export default function Home() {
                 {j.title}
                 {closed(j) ? (
                   <small>Closed</small>
+                ) : j.cat === 1 && reviewLabel(j) && !apps ? (
+                  <small>{reviewLabel(j)}</small>
                 ) : phase(j) !== statuses[0] &&
                   phase(j) !== "Applied" &&
                   !apps ? (
@@ -539,7 +547,7 @@ export default function Home() {
                 <button onClick={() => show(j)}>Details</button>
               ) : (
                 <a href={j.url} target="_blank" rel="noopener noreferrer">
-                  {j.review ? "Check" : "Apply"} <ArrowUpRight size={15} />
+                  {reviewLabel(j) ? "Check" : "Apply"} <ArrowUpRight size={15} />
                 </a>
               )}
             </div>
@@ -797,6 +805,9 @@ export default function Home() {
                       <Icon size={20} />
                     </b>
                     {s} <small>{js.length}</small>
+                    {i === 1 && js.some(j => j.review) && (
+                      <small>{js.filter(j => j.review).length} to check</small>
+                    )}
                   </h2>
                   <button
                     className="link"
@@ -821,14 +832,16 @@ export default function Home() {
                 <button key={s} onClick={() => company(s)}>
                   <Logo name={s} />
                   {s}
-                  <small>{open.filter((j) => j.company === s).length}</small>
+                  <small>{listed.filter((j) => j.company === s).length}</small>
                 </button>
               ))}
           </div>
         ) : (
           <section>
             <div className="heading">
-              <h2>{list.length} positions</h2>
+              <h2>{list.length} positions{page === "Explore" && pendingCount > 0 && (
+                <small>{list.length - pendingCount} open · {pendingCount} to check</small>
+              )}</h2>
               {apps && (
                 <select value={layout} onChange={(a) => L(a.target.value)}>
                   <option>List</option>
@@ -1042,8 +1055,10 @@ export default function Home() {
               )}
               {job.cat === 1 && (job.review || !acceptsRole(job)) && (
                 <p>
-                  Needs review · Core biostatistics work has not been
-                  established.
+                  <strong>{reviewLabel(job)}</strong>{" · "}
+                  {job.reason || (!acceptsRole(job)
+                    ? "Check the role, statistical responsibilities and eligibility."
+                    : "Confirm availability and eligibility on the employer’s site.")}
                 </p>
               )}
               <p>{job.info}</p>
